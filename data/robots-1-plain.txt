@@ -1,0 +1,33 @@
+# robots.txt - Example Portal
+# Last updated: 2026-11-18
+
+User-agent: *
+Disallow: /admin/
+Disallow: /internal/
+Disallow: /staging/
+Disallow: /backup/
+Disallow: /api/private/
+Disallow: /exports/tmp/
+
+Allow: /public/
+Allow: /articles/
+Allow: /directory/
+Allow: /archive/
+
+# Legacy crawler configuration
+User-agent: LegacyBot
+Disallow: /
+
+# Search engine crawler
+User-agent: SearchBot
+Allow: /articles/
+Allow: /directory/
+Disallow: /archive/private/
+
+# Sitemap
+Sitemap: https://portal.example.test/sitemap.xml
+
+# Additional resources
+# /archive/ contains older records.
+# Some records are no longer linked from the main portal.
+# API documentation may be outdated.
