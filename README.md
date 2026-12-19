@@ -3,17 +3,31 @@
 ## Stan
 - Zebrane: dwa fragmenty `robots.txt` (wklejone ręcznie).
 - Drugi fragment jest zaszyfrowany szyfrem Cezara (+3); dekoder działa.
-- Flag na razie brak. Żadne zapytania do portalu nie były wysyłane z tego projektu.
+- Solver w C# zdobywa 1500/1500 pkt na dwóch lokalnych replikach portalu.
+- Na prawdziwym portalu nie był jeszcze używany, flag konkursowych brak.
 
 ## Pliki
 - `data/robots-1-plain.txt` – fragment jawny
 - `data/robots-2-encoded.txt` – fragment zaszyfrowany
 - `data/robots-2-decoded.txt` – wynik dekodera
 - `src/RobotsDecoder` – dekoder w C#
+- `src/Solver` – solver: zbiera teksty i zdjęcia do plików, szuka kluczy, wysyła wybrane
+- `tools/local-server.mjs` – uruchamia replikę lokalnie (repliki nie są częścią repo)
 
 ```
 dotnet run --project src/RobotsDecoder -- data/robots-2-encoded.txt
 ```
+
+## Solver
+```
+node tools/local-server.mjs <folder repliki>
+dotnet run --project src/Solver -- http://localhost:8787/
+```
+Opcje: `--no-open`, `--delay ms`, `--out folder`. Wyniki trafiają do `wyniki/`.
+CAPTCHA przepisuje człowiek, a flagi do wysłania wybiera się z listy.
+
+Ograniczenia: brak OCR i steganografii, brak obsługi stron budowanych JavaScriptem,
+nie wykrywa linków ukrytych przez arkusz CSS, same klucze rozpoznaje tylko jako 16 znaków hex.
 
 ## Tropy
 1. `/archive/` – według komentarza część rekordów nie jest już linkowana.
