@@ -1,0 +1,19 @@
+{
+  "manifest_version": 3,
+  "name": "HTML Collector",
+  "version": "1.0",
+  "permissions": [ "activeTab", "scripting" ],
+  "background": {
+    "service_worker": "background.js",
+    "scripts": [ "background.js" ]
+  },
+  "action": { "default_title": "Save page HTML" },
+  "browser_specific_settings": {
+    "gecko": { "id": "html-collector@franek.local" }
+  },
+  "commands": {
+    "_execute_action": {
+      "suggested_key": { "default": "Ctrl+Shift+U" }
+    }
+  }
+}

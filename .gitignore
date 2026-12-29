@@ -1,0 +1,11 @@
+bin/
+obj/
+.vs/
+*.user
+*.suo
+*.html
+*.htm
+*.csv
+sample.txt
+*.mdf
+*.ldf
