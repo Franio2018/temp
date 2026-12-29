@@ -1,0 +1,8 @@
+[
+  { "name": "Budimex", "krs": "0000001764", "nip": "5261003187", "aliases": ["Budimex"] },
+  { "name": "PKP Cargo", "krs": "0000027702", "nip": "9542381960", "aliases": ["PKP Cargo"] },
+  { "name": "Grupa Azoty", "krs": "0000075450", "nip": "8730006829", "aliases": ["Grupa Azoty"] },
+  { "name": "KGHM Polska Miedź", "krs": "0000023302", "nip": "6920000013", "aliases": ["KGHM"] },
+  { "name": "CD Projekt", "krs": "0000006865", "nip": "7342867148", "aliases": ["CD Projekt"] },
+  { "name": "PKO Bank Polski", "krs": "0000026438", "nip": "5250007738", "aliases": ["PKO BP", "PKO Bank Polski"] }
+]

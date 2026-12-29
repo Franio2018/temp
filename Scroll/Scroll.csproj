@@ -15,7 +15,7 @@
 	</ItemGroup>
 
 	<ItemGroup>
-		<None Update="links.txt">
+		<None Update="LinkedIn\links.txt;LTR\feeds.txt;LTR\firmy.json">
 			<CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
 		</None>
 	</ItemGroup>

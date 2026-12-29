@@ -5,7 +5,7 @@ internal static class PostDatabase
 {
     private const string Server =
         @"Server=(localdb)\Scroll;Integrated Security=true;TrustServerCertificate=true;";
-    private const string ConnectionString = Server + "Database=ScrollPosts;";
+    internal const string ConnectionString = Server + "Database=ScrollPosts;";
 
     // Creates the database and table if they don't exist yet
     public static void Initialize()

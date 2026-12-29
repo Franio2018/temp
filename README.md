@@ -1,8 +1,22 @@
 ﻿# Scroll
 
-A C# console app that collects posts from LinkedIn company pages, stores them in SQL Server and lets you compare engagement between pages.
+A C# console app that collects information about companies and stores it in SQL Server. It has two parts:
+
+- **LTR:** changes in the Polish company register (KRS) and articles from RSS feeds.
+- **LinkedIn:** posts from company pages, so you can compare engagement between pages.
 
 ## How it works
+
+Each run starts with LTR and then moves on to LinkedIn.
+
+### LTR
+
+1. Downloads the current KRS extract of each company and compares it with the previous one. The first run only saves a starting point.
+2. Reads the RSS feeds and keeps articles that mention a company by name (also inflected), KRS or NIP.
+3. Assigns an event type, such as `upadłość` or `kontrakt`, and marks critical ones.
+4. Saves new items to the database. An error in one source doesn't stop the others.
+
+### LinkedIn
 
 1. Opens each page from `links.txt` in the default browser.
 2. Scrolls down smoothly for about 30 seconds.
@@ -26,27 +40,37 @@ A C# console app that collects posts from LinkedIn company pages, stores them in
    sqllocaldb create Scroll -s
    ```
 
-   The database and table are created on the first run.
+   The database and tables are created on the first run.
 
-2. Open `about:debugging#/runtime/this-firefox` in Firefox, click **Load Temporary Add-on** and select `Plugin/manifest.json`. Repeat this after every browser restart.
+2. Open `about:debugging#/runtime/this-firefox` in Firefox, click **Load Temporary Add-on** and select `LinkedIn/Plugin/manifest.json`. Repeat this after every browser restart.
 
 3. Set Firefox to save files to Downloads without asking.
 
-4. Add page addresses to `links.txt`, one per line:
+4. Add page addresses to `LinkedIn/links.txt`, one per line:
 
    ```
    https://www.linkedin.com/company/example/posts/
+   ```
+
+5. List the companies to follow in `LTR/firmy.json` and the RSS feeds in `LTR/feeds.txt`, one address per line. `aliases` are the names searched for in articles:
+
+   ```json
+   { "name": "Budimex", "krs": "0000001764", "nip": "5261003187", "aliases": ["Budimex"] }
    ```
 
 ## Usage
 
 Run `dotnet run` in the folder with `Scroll.csproj`, or start the project from Visual Studio.
 
-Keep Firefox in front and the cursor over the page. Don't use the computer while the program is running, because it sends key presses to the active window.
+LTR doesn't use the browser. When the LinkedIn part starts (`Processing link` in the console), keep Firefox in front and the cursor over the page. Don't use the computer until the program ends, because it sends key presses to the active window.
 
 To view the results, connect to `(localdb)\Scroll` in SSMS:
 
 ```sql
+-- LTR: KRS changes and articles
+SELECT * FROM ScrollPosts.dbo.News ORDER BY IsCritical DESC, Published DESC;
+
+-- LinkedIn posts
 SELECT * FROM ScrollPosts.dbo.Posts ORDER BY ApproxDate DESC;
 ```
 
@@ -54,18 +78,38 @@ SELECT * FROM ScrollPosts.dbo.Posts ORDER BY ApproxDate DESC;
 
 | File | Purpose |
 |---|---|
-| `Program.cs` | Main flow |
+| `Program.cs` | Runs both parts: LTR, then LinkedIn |
+| **`LinkedIn/`** | **Original Scroll: posts from LinkedIn** |
+| `LinkedInRunner.cs` | Main flow |
 | `SmoothScroller.cs` | Smooth page scrolling |
 | `PostParser.cs` | Reads posts from HTML |
 | `Post.cs` | Post data and hash |
-| `PostDatabase.cs` | Saves posts to SQL Server |
+| `PostDatabase.cs` | Creates the database and saves posts |
+| `links.txt` | LinkedIn page addresses |
 | `Plugin/` | Browser extension that saves the page |
+| **`LTR/`** | **Simplified from the LTRmanagement project: news from KRS and RSS** |
+| `NewsRunner.cs` | Main flow |
+| `KrsCollector.cs` | Detects changes in KRS extracts |
+| `RssCollector.cs` | Reads RSS and Atom feeds |
+| `CompanyMatcher.cs` | Finds companies mentioned in a text |
+| `EventRules.cs` | Event types and their patterns |
+| `NewsDatabase.cs` | Saves news and KRS snapshots |
+| `Company.cs`, `NewsItem.cs` | News data |
+| `firmy.json`, `feeds.txt` | Companies and RSS feeds |
 
 ## Libraries
 
 AngleSharp, Dapper, H.InputSimulator, Microsoft.Data.SqlClient
 
 ## Limitations
+
+LTR:
+
+- The KRS API masks surnames, so you can see that a board changed, but not who joined it.
+- Company names that are common words or appear in other names can give false matches.
+- The event type describes the whole article, not the role of the matched company.
+
+LinkedIn:
 
 - Dates are estimates based on labels such as "2 tyg.", and some posts have no date.
 - Shortened numbers such as "1,2 tys." are not read correctly.

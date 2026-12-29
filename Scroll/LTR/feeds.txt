@@ -1,0 +1,8 @@
+https://www.bankier.pl/rss/wiadomosci.xml
+https://www.bankier.pl/rss/espi.xml
+https://www.bankier.pl/rss/gielda.xml
+https://www.money.pl/rss/rss.xml
+https://www.pb.pl/rss/najnowsze.xml
+https://www.parkiet.com/rss_main
+https://www.wnp.pl/rss/serwis_rss.xml
+https://biznes.pap.pl/rss
