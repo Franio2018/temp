@@ -1,6 +1,6 @@
 ﻿# Scroll
 
-A C# console app that collects information about companies and stores it in SQL Server. It has two parts:
+A C# console app that collects information about companies and stores it in SQL Server, and a small web app that shows it. The collector has two parts:
 
 - **LTR:** changes in the Polish company register (KRS) and articles from RSS feeds.
 - **LinkedIn:** posts from company pages, so you can compare engagement between pages.
@@ -69,9 +69,17 @@ dotnet run -- linkedin   # LinkedIn posts
 
 LTR works in the background. In the LinkedIn mode, keep Firefox in front and the cursor over the page. Don't use the computer until the program ends, because it sends key presses to the active window.
 
+To see the most important news in the browser, run the web app in the `Monitor` folder. Run LTR at least once first, because it creates the tables:
+
+```
+dotnet run
+```
+
+The page shows up to 10 items from the last week or month, critical ones first. Monitor only reads the database, so it works independently of the collector.
+
 To run the tests, use `dotnet test` in the main folder. They don't need the internet or the database.
 
-To view the results, connect to `(localdb)\Scroll` in SSMS:
+To view all the results, connect to `(localdb)\Scroll` in SSMS:
 
 ```sql
 -- LTR: KRS changes and articles
@@ -105,6 +113,9 @@ SELECT * FROM ScrollPosts.dbo.Posts ORDER BY ApproxDate DESC;
 | `Company.cs`, `NewsItem.cs` | News data |
 | `firmy.json`, `feeds.txt` | Companies and RSS feeds |
 | **`Scroll.Tests/`** | **Tests of the LTR part** |
+| **`Monitor/`** | **Web app (Blazor) that shows the news** |
+| `NewsReader.cs` | Reads news from the database |
+| `Components/Pages/Home.razor` | The page with the news |
 
 ## Libraries
 

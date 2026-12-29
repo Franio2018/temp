@@ -1,0 +1,51 @@
+﻿@page "/"
+@rendermode InteractiveServer
+
+<PageTitle>Monitor</PageTitle>
+
+<h1>Najważniejsze wiadomości</h1>
+
+<button @onclick="() => LoadAsync(7)" disabled="@(days == 7)">Tydzień</button>
+<button @onclick="() => LoadAsync(30)" disabled="@(days == 30)">Miesiąc</button>
+
+@if (news == null)
+{
+    <p>Ładowanie...</p>
+}
+else if (news.Count == 0)
+{
+    <p>Brak wiadomości z tego okresu.</p>
+}
+else
+{
+    <ol>
+        @foreach (var item in news)
+        {
+            <li style="margin: 1rem 0">
+                @if (item.Url.StartsWith("http"))
+                {
+                    <a href="@item.Url" target="_blank" rel="noopener"><strong>@item.Title</strong></a>
+                }
+                else
+                {
+                    <strong>@item.Title</strong>
+                }
+                <div>@item.Company · @item.EventType · @item.NewsDate.ToString("dd.MM.yyyy")</div>
+                <p>@item.Text</p>
+            </li>
+        }
+    </ol>
+}
+
+@code {
+    private List<NewsRow>? news;
+    private int days = 7;
+
+    protected override Task OnInitializedAsync() => LoadAsync(days);
+
+    private async Task LoadAsync(int period)
+    {
+        days = period;
+        news = await NewsReader.GetTopAsync(period);
+    }
+}
