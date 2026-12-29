@@ -7,7 +7,7 @@ A C# console app that collects information about companies and stores it in SQL 
 
 ## How it works
 
-Each run starts with LTR and then moves on to LinkedIn.
+By default only LTR runs. LinkedIn runs on request, because it takes over the keyboard and mouse.
 
 ### LTR
 
@@ -60,9 +60,16 @@ Each run starts with LTR and then moves on to LinkedIn.
 
 ## Usage
 
-Run `dotnet run` in the folder with `Scroll.csproj`, or start the project from Visual Studio.
+In the folder with `Scroll.csproj`:
 
-LTR doesn't use the browser. When the LinkedIn part starts (`Processing link` in the console), keep Firefox in front and the cursor over the page. Don't use the computer until the program ends, because it sends key presses to the active window.
+```
+dotnet run               # LTR: KRS and RSS
+dotnet run -- linkedin   # LinkedIn posts
+```
+
+LTR works in the background. In the LinkedIn mode, keep Firefox in front and the cursor over the page. Don't use the computer until the program ends, because it sends key presses to the active window.
+
+To run the tests, use `dotnet test` in the main folder. They don't need the internet or the database.
 
 To view the results, connect to `(localdb)\Scroll` in SSMS:
 
@@ -78,13 +85,14 @@ SELECT * FROM ScrollPosts.dbo.Posts ORDER BY ApproxDate DESC;
 
 | File | Purpose |
 |---|---|
-| `Program.cs` | Runs both parts: LTR, then LinkedIn |
+| `Program.cs` | Chooses the part to run |
+| `Database.cs` | Database shared by both parts |
 | **`LinkedIn/`** | **Original Scroll: posts from LinkedIn** |
 | `LinkedInRunner.cs` | Main flow |
 | `SmoothScroller.cs` | Smooth page scrolling |
 | `PostParser.cs` | Reads posts from HTML |
 | `Post.cs` | Post data and hash |
-| `PostDatabase.cs` | Creates the database and saves posts |
+| `PostDatabase.cs` | Saves posts to SQL Server |
 | `links.txt` | LinkedIn page addresses |
 | `Plugin/` | Browser extension that saves the page |
 | **`LTR/`** | **Simplified from the LTRmanagement project: news from KRS and RSS** |
@@ -96,6 +104,7 @@ SELECT * FROM ScrollPosts.dbo.Posts ORDER BY ApproxDate DESC;
 | `NewsDatabase.cs` | Saves news and KRS snapshots |
 | `Company.cs`, `NewsItem.cs` | News data |
 | `firmy.json`, `feeds.txt` | Companies and RSS feeds |
+| **`Scroll.Tests/`** | **Tests of the LTR part** |
 
 ## Libraries
 
@@ -107,7 +116,7 @@ LTR:
 
 - The KRS API masks surnames, so you can see that a board changed, but not who joined it.
 - Company names that are common words or appear in other names can give false matches.
-- The event type describes the whole article, not the role of the matched company.
+- The event type is a first guess based on words. It ignores context and the role of the company, so a bank warning about fraud is marked as critical.
 
 LinkedIn:
 

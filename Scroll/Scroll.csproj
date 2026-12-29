@@ -15,6 +15,10 @@
 	</ItemGroup>
 
 	<ItemGroup>
+		<InternalsVisibleTo Include="Scroll.Tests" />
+	</ItemGroup>
+
+	<ItemGroup>
 		<None Update="LinkedIn\links.txt;LTR\feeds.txt;LTR\firmy.json">
 			<CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
 		</None>

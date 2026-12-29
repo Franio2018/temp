@@ -3,17 +3,10 @@ using Microsoft.Data.SqlClient;
 
 internal static class PostDatabase
 {
-    private const string Server =
-        @"Server=(localdb)\Scroll;Integrated Security=true;TrustServerCertificate=true;";
-    internal const string ConnectionString = Server + "Database=ScrollPosts;";
-
-    // Creates the database and table if they don't exist yet
+    // Creates the table if it doesn't exist yet
     public static void Initialize()
     {
-        using (var master = new SqlConnection(Server + "Database=master;"))
-            master.Execute("IF DB_ID('ScrollPosts') IS NULL CREATE DATABASE ScrollPosts;");
-
-        using var db = new SqlConnection(ConnectionString);
+        using var db = new SqlConnection(Database.ConnectionString);
         db.Execute("""
             IF OBJECT_ID('dbo.Posts') IS NULL
             CREATE TABLE dbo.Posts (
@@ -37,7 +30,7 @@ internal static class PostDatabase
     // Updates a post that already exists, otherwise inserts it
     public static void Save(IEnumerable<Post> posts)
     {
-        using var db = new SqlConnection(ConnectionString);
+        using var db = new SqlConnection(Database.ConnectionString);
         db.Open();
         using var transaction = db.BeginTransaction();
 

@@ -10,6 +10,8 @@ internal static class LinkedInRunner
 
     public static void Run()
     {
+        PostDatabase.Initialize();
+
         var links = File.ReadAllLines(LinksPath)
             .Select(l => l.Trim())
             .Where(l => l != "");

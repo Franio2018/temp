@@ -1,6 +1,7 @@
 ﻿using System.Text.RegularExpressions;
 
-// Recognizes the type of event. Order matters: the first matching rule wins.
+// A first guess at the type of event, based on words only: a bank warning about fraud is also marked as "oszustwo".
+// Order matters: the first matching rule wins.
 internal static class EventRules
 {
     public const string Other = "inne";
@@ -20,7 +21,7 @@ internal static class EventRules
         Rule("inwestycja", false, @"\binwestycj|\bzainwest(uj|owa)|now\w+ (fabryk|zakład|centrum|magazyn)|rozpocz\w+ budow"),
         Rule("finansowanie", false, @"emisj\w+ (akcji|obligacji)|\bkredyt|zmian\w+ kapitału|podwyższeni\w+ kapitału|\bdywidend"),
         Rule("wyniki", false, @"wynik\w* (finansow|kwarta|za )|zysk\w* netto|\bEBITDA\b|\bprzychod|raport (kwartaln|okresow|roczn)"),
-        Rule("spór", false, @"\bpoz(ew|w)|\bUOKiK\b|kar[aęy] (dla|finansow|w wysokości)|\barbitraż"),
+        Rule("spór", false, @"\bpoz(ew|wu|wem|wie|wy|wów|wom|wami|wach)\b|\bpozwał|\bpozwali\b|\bpozwan|\bUOKiK\b|kar[aęy] (dla|finansow|w wysokości)|\barbitraż"),
         Rule("zmiana rejestrowa", false, @"zmiana .{0,50}w KRS"),
         Rule("rutynowe", false, @"\bWIG(20|30)?\b|\bnotowani|\bsponsor|\bkonkurs\w* dla|\bmecz|\bplebiscyt"),
     ];

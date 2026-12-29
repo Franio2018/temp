@@ -5,9 +5,11 @@ internal class Program
     private static async Task Main(string[] args)
     {
         Console.OutputEncoding = Encoding.UTF8;
-        PostDatabase.Initialize(); // creates the database shared by both parts
+        Database.Create();
 
-        await NewsRunner.RunAsync(); 
-        LinkedInRunner.Run();        
+        if (args.Contains("linkedin"))
+            LinkedInRunner.Run(); // takes over the keyboard and mouse, so only on request
+        else
+            await NewsRunner.RunAsync();
     }
 }

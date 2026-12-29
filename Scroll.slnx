@@ -1,3 +1,4 @@
 <Solution>
   <Project Path="Scroll/Scroll.csproj" />
+  <Project Path="Scroll.Tests/Scroll.Tests.csproj" />
 </Solution>

@@ -4,10 +4,10 @@ using Microsoft.Data.SqlClient;
 
 internal static class NewsDatabase
 {
-    // Requires the database created by PostDatabase.Initialize
+    // Requires the database created by Database.Create
     public static void Initialize()
     {
-        using var db = new SqlConnection(PostDatabase.ConnectionString);
+        using var db = new SqlConnection(Database.ConnectionString);
         db.Execute("""
             IF OBJECT_ID('dbo.News') IS NULL
             CREATE TABLE dbo.News (
@@ -34,7 +34,7 @@ internal static class NewsDatabase
 
     public static KrsSnapshot? LoadSnapshot(string krs)
     {
-        using var db = new SqlConnection(PostDatabase.ConnectionString);
+        using var db = new SqlConnection(Database.ConnectionString);
         string? json = db.QuerySingleOrDefault<string>("SELECT Data FROM dbo.KrsSnapshots WHERE Krs = @krs", new { krs });
         return json == null ? null : JsonSerializer.Deserialize<KrsSnapshot>(json);
     }
@@ -42,7 +42,7 @@ internal static class NewsDatabase
     // Skips items that are already stored and returns the new ones
     public static List<NewsItem> Save(List<NewsItem> news)
     {
-        using var db = new SqlConnection(PostDatabase.ConnectionString);
+        using var db = new SqlConnection(Database.ConnectionString);
         db.Open();
         using var transaction = db.BeginTransaction();
         var added = Insert(db, transaction, news);
@@ -53,7 +53,7 @@ internal static class NewsDatabase
     // One transaction: a snapshot saved without its news would lose the change for good
     public static List<NewsItem> SaveKrs(string krs, KrsSnapshot snapshot, List<NewsItem> news)
     {
-        using var db = new SqlConnection(PostDatabase.ConnectionString);
+        using var db = new SqlConnection(Database.ConnectionString);
         db.Open();
         using var transaction = db.BeginTransaction();
         var added = Insert(db, transaction, news);
