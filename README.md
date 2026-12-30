@@ -113,7 +113,7 @@ SELECT * FROM ScrollPosts.dbo.Posts ORDER BY ApproxDate DESC;
 
 The program collects data once and ends. Run it again whenever you want newer data: known items are not duplicated.
 
-If a page shows `No new file for: ...`, it was not saved. Check that the extension is loaded and that you are logged in to LinkedIn.
+If a page shows `No new file for: ...`, it was not saved. The program stops if this happens on the first page. Check that the extension is loaded and that you are logged in to LinkedIn.
 
 ## Viewing the results
 

@@ -15,7 +15,8 @@ internal static class LinkedInRunner
         var links = File.ReadAllLines(LinksPath)
             .Select(l => l.Trim())
             .Where(l => l != "")
-            .Shuffle();
+            .Shuffle()
+            .ToList();
 
         foreach (string link in links)
         {
@@ -31,7 +32,14 @@ internal static class LinkedInRunner
                 Thread.Sleep(1000);
             }
             else
+            {
                 Console.WriteLine($"No new file for: {link}");
+                if (link == links[0])
+                {
+                    Console.WriteLine("Stopped, because the first page was not saved. Check that the extension is loaded in Firefox: about:debugging#/runtime/this-firefox");
+                    return;
+                }
+            }
         }
     }
 
