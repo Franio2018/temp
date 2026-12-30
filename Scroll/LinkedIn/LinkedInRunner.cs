@@ -14,7 +14,8 @@ internal static class LinkedInRunner
 
         var links = File.ReadAllLines(LinksPath)
             .Select(l => l.Trim())
-            .Where(l => l != "");
+            .Where(l => l != "")
+            .Shuffle();
 
         foreach (string link in links)
         {
@@ -22,18 +23,24 @@ internal static class LinkedInRunner
             Process.Start(new ProcessStartInfo { FileName = link, UseShellExecute = true });
             SmoothScroller.Run(TimeSpan.FromMinutes(0.5));
 
-            DateTime since = DateTime.Now;
-            PressSaveShortcut();
-
-            if (WaitForNewHtml(since, TimeSpan.FromSeconds(20)))
+            if (SavePage())
             {
                 ProcessLatestHtml(link);
+                BrowserWindow.Activate();
                 CloseTab();
                 Thread.Sleep(1000);
             }
             else
                 Console.WriteLine($"No new file for: {link}");
         }
+    }
+
+    private static bool SavePage()
+    {
+        DateTime since = DateTime.Now;
+        BrowserWindow.Activate();
+        PressSaveShortcut();
+        return WaitForNewHtml(since, TimeSpan.FromSeconds(20));
     }
 
     private static void CloseTab() =>
@@ -65,15 +72,31 @@ internal static class LinkedInRunner
 
         PostDatabase.Save(posts.Values);
         Console.WriteLine("Saved to database.");
+
+        // A page without posts is kept, because it shows what went wrong
+        if (posts.Count > 0) DeleteHtml(file);
     }
 
+    private static void DeleteHtml(FileInfo file)
+    {
+        try
+        {
+            file.Delete();
+        }
+        catch (Exception error) when (error is IOException or UnauthorizedAccessException)
+        {
+            Console.WriteLine($"Could not delete {file.Name}: {error.Message}");
+        }
+    }
+
+    // Only files saved by the extension, because they are deleted afterwards
     private static FileInfo? FindLatestHtml()
     {
         string downloads = Path.Combine(
             Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), "Downloads");
 
         return new DirectoryInfo(downloads)
-            .GetFiles("*.htm*")
+            .GetFiles("www.linkedin.com-*.html")
             .OrderByDescending(f => f.LastWriteTime)
             .FirstOrDefault();
     }

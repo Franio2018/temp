@@ -4,7 +4,7 @@ using Microsoft.Data.SqlClient;
 
 internal static class NewsDatabase
 {
-    // Requires the database created by Database.Create
+    // Requires the database created by Database.Initialize
     public static void Initialize()
     {
         using var db = new SqlConnection(Database.ConnectionString);

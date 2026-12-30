@@ -7,7 +7,7 @@ A C# console app that collects information about companies and stores it in SQL 
 
 ## How it works
 
-By default only LTR runs. LinkedIn runs on request, because it takes over the keyboard and mouse.
+Each run starts with LTR and then moves on to LinkedIn, which takes over the keyboard and mouse. LTR can also run alone.
 
 ### LTR
 
@@ -21,65 +21,75 @@ By default only LTR runs. LinkedIn runs on request, because it takes over the ke
 1. Opens each page from `links.txt` in the default browser.
 2. Scrolls down smoothly for about 30 seconds.
 3. Triggers a browser extension that saves the page as HTML.
-4. Parses the HTML: text, age, reactions, comments and reposts.
+4. Parses the HTML: text, age, reactions, comments and reposts. The HTML file is deleted once its posts are in the database.
 5. Saves the posts to the database. Each post is identified by a hash of its text, so known posts are updated instead of duplicated.
 
-## Requirements
+## Installation
 
-- Windows
-- .NET 10 SDK
-- SQL Server LocalDB
-- Firefox 121 or newer, set as the default browser
-- A LinkedIn account with the interface set to Polish
+You need Windows and a LinkedIn account with the interface set to Polish.
 
-## Setup
+1. Install the .NET 10 SDK and Firefox, then set Firefox as the default browser:
 
-1. Create the database server:
+   ```
+   winget install Microsoft.DotNet.SDK.10
+   winget install Mozilla.Firefox.pl
+   ```
+
+2. Install SQL Server LocalDB: download [SQL Server Express](https://www.microsoft.com/sql-server/sql-server-downloads), choose **Download Media** in the installer and then **LocalDB**.
+
+3. Create the database server and start it:
 
    ```
    sqllocaldb create Scroll -s
    ```
 
-   The database and tables are created on the first run.
-
-2. Open `about:debugging#/runtime/this-firefox` in Firefox, click **Load Temporary Add-on** and select `LinkedIn/Plugin/manifest.json`. Repeat this after every browser restart.
-
-3. Set Firefox to save files to Downloads without asking.
-
-4. Add page addresses to `LinkedIn/links.txt`, one per line:
+4. Download the project:
 
    ```
-   https://www.linkedin.com/company/example/posts/
+   git clone https://github.com/Franio2018/temp.git Scroll
+   cd Scroll
    ```
 
-5. List the companies to follow in `LTR/firmy.json` and the RSS feeds in `LTR/feeds.txt`, one address per line. `aliases` are the names searched for in articles:
+5. Set Firefox to save files to Downloads without asking, and log in to LinkedIn.
 
-   ```json
-   { "name": "Budimex", "krs": "0000001764", "nip": "5261003187", "aliases": ["Budimex"] }
+6. Open `about:debugging#/runtime/this-firefox` in Firefox, click **Load Temporary Add-on** and select `Scroll/LinkedIn/Plugin/manifest.json`. Repeat this after every browser restart.
+
+7. Check the installation. This collects only KRS and RSS, and creates the database:
+
+   ```
+   cd Scroll
+   dotnet run -- news
    ```
 
-## Usage
+### What to collect
 
-In the folder with `Scroll.csproj`:
+These files are in the `Scroll` project folder:
 
-```
-dotnet run               # LTR: KRS and RSS
-dotnet run -- linkedin   # LinkedIn posts
-```
+- `LinkedIn/links.txt`: LinkedIn pages, one address per line, such as `https://www.linkedin.com/company/example/posts/`.
+- `LTR/feeds.txt`: RSS feeds, one address per line.
+- `LTR/firmy.json`: companies to follow. `aliases` are the names searched for in articles, and `linkedin` is the page name from the LinkedIn address:
 
-LTR works in the background. In the LinkedIn mode, keep Firefox in front and the cursor over the page. Don't use the computer until the program ends, because it sends key presses to the active window.
+  ```json
+  { "name": "Budimex", "linkedin": "budimex", "krs": "0000001764", "nip": "5261003187", "aliases": ["Budimex"] }
+  ```
 
-To see the most important news in the browser, run the web app in the `Monitor` folder. Run LTR at least once first, because it creates the tables:
+## Database
 
-```
-dotnet run
-```
+The database stays on the same computer as the program, in SQL Server LocalDB. It is not part of the repository, so every computer has its own data.
 
-The page shows up to 10 items from the last week or month, critical ones first. Monitor only reads the database, so it works independently of the collector.
+| | |
+|---|---|
+| Server | `(localdb)\Scroll` |
+| Database | `ScrollPosts` |
+| Login | your Windows account, no password |
+| Tables | `News`, `KrsSnapshots` (LTR), `Posts` (LinkedIn) |
+| Files | `ScrollPosts.mdf` and `ScrollPosts_log.ldf` in your user folder (`C:\Users\<name>`) |
 
-To run the tests, use `dotnet test` in the main folder. They don't need the internet or the database.
+The first run creates the database and tables. LocalDB starts by itself when a program connects to it.
 
-To view all the results, connect to `(localdb)\Scroll` in SSMS:
+LocalDB works only for one user on one computer. To share the data, use a full SQL Server and change the server name in two places: `Scroll/Database.cs` and `Monitor/NewsReader.cs`.
+
+To look at the data, connect to the server in SSMS:
 
 ```sql
 -- LTR: KRS changes and articles
@@ -88,6 +98,38 @@ SELECT * FROM ScrollPosts.dbo.News ORDER BY IsCritical DESC, Published DESC;
 -- LinkedIn posts
 SELECT * FROM ScrollPosts.dbo.Posts ORDER BY ApproxDate DESC;
 ```
+
+## Collecting data
+
+1. Check that the extension is loaded in Firefox. It disappears after every browser restart.
+2. In the `Scroll` project folder (the one with `Scroll.csproj`), run:
+
+   ```
+   dotnet run           # everything: LTR, then LinkedIn
+   dotnet run -- news   # only LTR: KRS and RSS
+   ```
+
+3. LTR works in the background. When `Processing link` appears in the console, put the cursor over the Firefox window and don't use the computer until the program ends, because it controls the keyboard and mouse. Each page takes about 40 seconds.
+
+The program collects data once and ends. Run it again whenever you want newer data: known items are not duplicated.
+
+If a page shows `No new file for: ...`, it was not saved. Check that the extension is loaded and that you are logged in to LinkedIn.
+
+## Viewing the results
+
+In the `Monitor` folder, run:
+
+```
+dotnet run
+```
+
+The page opens at http://localhost:5240. Collect data at least once first, because that creates the tables. Monitor only reads the database, so it works independently of the collector.
+
+The first page shows up to 10 news items from the last week or month, critical ones first. The "Dane" page shows everything: a radar of companies, event types, a timeline, common words, sources, LinkedIn posts and reactions, and a table. Clicking a circle or a word filters the page.
+
+## Tests
+
+Run `dotnet test` in the main folder. The tests don't need the internet or the database.
 
 ## Project structure
 
@@ -98,6 +140,7 @@ SELECT * FROM ScrollPosts.dbo.Posts ORDER BY ApproxDate DESC;
 | **`LinkedIn/`** | **Original Scroll: posts from LinkedIn** |
 | `LinkedInRunner.cs` | Main flow |
 | `SmoothScroller.cs` | Smooth page scrolling |
+| `BrowserWindow.cs` | Makes the Firefox window active before key presses |
 | `PostParser.cs` | Reads posts from HTML |
 | `Post.cs` | Post data and hash |
 | `PostDatabase.cs` | Saves posts to SQL Server |
@@ -115,7 +158,10 @@ SELECT * FROM ScrollPosts.dbo.Posts ORDER BY ApproxDate DESC;
 | **`Scroll.Tests/`** | **Tests of the LTR part** |
 | **`Monitor/`** | **Web app (Blazor) that shows the news** |
 | `NewsReader.cs` | Reads news from the database |
-| `Components/Pages/Home.razor` | The page with the news |
+| `Components/Pages/Home.razor` | Top 10 |
+| `Components/Pages/Explore.razor` | "Dane": filters and the table |
+| `Components/Panels/` | Charts on the "Dane" page |
+| `wwwroot/app.css` | Look of the whole app, light and dark |
 
 ## Libraries
 

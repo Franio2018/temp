@@ -5,11 +5,12 @@ internal class Program
     private static async Task Main(string[] args)
     {
         Console.OutputEncoding = Encoding.UTF8;
-        Database.Create();
+        Database.Initialize();
 
-        if (args.Contains("linkedin"))
-            LinkedInRunner.Run(); // takes over the keyboard and mouse, so only on request
-        else
-            await NewsRunner.RunAsync();
+        await NewsRunner.RunAsync();
+
+        // LinkedIn takes over the keyboard and mouse, so "news" skips it
+        if (!args.Contains("news"))
+            LinkedInRunner.Run();
     }
 }

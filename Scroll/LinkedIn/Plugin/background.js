@@ -1,20 +1,16 @@
-﻿chrome.action.onClicked.addListener(async (tab) => {
-    await chrome.scripting.executeScript({
+// The extension downloads the file itself, because Firefox can block repeated downloads started by a page
+chrome.action.onClicked.addListener(async (tab) => {
+    const [{ result: html }] = await chrome.scripting.executeScript({
         target: { tabId: tab.id },
-        func: savePageHtml
+        injectImmediately: true, // don't wait for a page that never finishes loading
+        func: () => "<!DOCTYPE html>\n" + document.documentElement.outerHTML
+    });
+
+    const url = URL.createObjectURL(new Blob([html], { type: "text/html" }));
+    setTimeout(() => URL.revokeObjectURL(url), 10000);
+    await chrome.downloads.download({
+        url,
+        filename: `${new URL(tab.url).hostname}-${Date.now()}.html`,
+        saveAs: false
     });
 });
-
-// Runs inside the page
-function savePageHtml() {
-    const html = "<!DOCTYPE html>\n" + document.documentElement.outerHTML;
-    const blob = new Blob([html], { type: "text/html" });
-    const url = URL.createObjectURL(blob);
-
-    const a = document.createElement("a");
-    a.href = url;
-    a.download = `${location.hostname}-${Date.now()}.html`;
-    a.click();
-
-    setTimeout(() => URL.revokeObjectURL(url), 10000);
-}

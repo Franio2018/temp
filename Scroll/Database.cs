@@ -8,7 +8,7 @@ internal static class Database
         @"Server=(localdb)\Scroll;Integrated Security=true;TrustServerCertificate=true;";
     public const string ConnectionString = Server + "Database=ScrollPosts;";
 
-    public static void Create()
+    public static void Initialize()
     {
         using var master = new SqlConnection(Server + "Database=master;");
         master.Execute("IF DB_ID('ScrollPosts') IS NULL CREATE DATABASE ScrollPosts;");
