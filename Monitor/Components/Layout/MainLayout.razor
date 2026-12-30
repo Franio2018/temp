@@ -1,9 +1,27 @@
-﻿@inherits LayoutComponentBase
+@inherits LayoutComponentBase
 
-@Body
+<header class="top">
+    <svg class="top-art" viewBox="0 0 400 200" aria-hidden="true">
+        <circle cx="300" cy="100" r="30" /><circle cx="300" cy="100" r="65" />
+        <circle cx="300" cy="100" r="105" /><circle cx="300" cy="100" r="150" />
+        <circle class="dot" cx="365" cy="100" r="6" /><circle class="dot" cx="248" cy="191" r="9" />
+        <circle class="dot" cx="279" cy="79" r="4" /><circle class="dot" cx="205" cy="55" r="7" />
+    </svg>
+    <div class="top-inner">
+        <a class="brand" href=""><span class="logo" aria-hidden="true"></span>Monitor</a>
+        <nav>
+            <NavLink href="" Match="NavLinkMatch.All">Top 10</NavLink>
+            <NavLink href="dane">Dane</NavLink>
+        </nav>
+    </div>
+</header>
+
+<main>
+    @Body
+</main>
 
 <div id="blazor-error-ui" data-nosnippet>
-    An unhandled error has occurred.
-    <a href="." class="reload">Reload</a>
+    Wystąpił nieoczekiwany błąd.
+    <a href="." class="reload">Odśwież</a>
     <span class="dismiss">🗙</span>
 </div>

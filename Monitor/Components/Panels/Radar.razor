@@ -1,0 +1,47 @@
+@* Distance from the center = days since the last news, circle area = number of news *@
+<section class="card">
+    <h2>Radar firm</h2>
+    <p class="muted">Im bliżej środka, tym świeższy wpis. Im większe koło, tym więcej wiadomości i postów.</p>
+    <div class="radar">
+        <div class="sweep" aria-hidden="true"></div>
+        @foreach (int day in new[] { 7, 14, 30 })
+        {
+            <div class="ring" style="inset: @Css.Num(50 - Radius(day))%"></div>
+            var label = Css.OnCircle(1, 2 * Companies.Count, Radius(day)); // between the first two companies
+            <span class="ring-label" style="left: @Css.Num(label.X)%; top: @Css.Num(label.Y)%">@day dni</span>
+        }
+        <span class="center">dziś</span>
+        @for (int i = 0; i < Companies.Count; i++)
+        {
+            string name = Companies[i];
+            var items = Items.Where(x => x.Company == name).ToList();
+            DateTime last = items.Select(x => x.NewsDate).DefaultIfEmpty().Max();
+            int age = Math.Max(0, (DateTime.Today - last.Date).Days);
+            string lastText = last == default ? "bez daty" : age == 0 ? "dziś" : age == 1 ? "wczoraj" : $"{age} dni temu";
+            var (x, y) = Css.OnCircle(i, Companies.Count, Radius(age));
+            double size = Math.Clamp(9 * Math.Sqrt(items.Count), 24, 48);
+            int critical = items.Count(n => n.IsCritical);
+
+            <button class="planet @(items.Count == 0 || (Selected != "" && Selected != name) ? "dim" : "")"
+                    style="left: @Css.Num(x)%; top: @Css.Num(y)%"
+                    data-tip="@(items.Count == 0 ? "brak wpisów w tym okresie" : $"wpisy: {items.Count}, ostatni {lastText}{(critical > 0 ? $", krytyczne: {critical}" : "")}")"
+                    @onclick="() => OnSelect.InvokeAsync(name)">
+                <span class="bubble" style="width: @Css.Num(size)px; height: @Css.Num(size)px">
+                    @items.Count
+                    @if (critical > 0) { <span class="alert" aria-label="krytyczne">!</span> }
+                </span>
+                <span class="name">@name</span>
+            </button>
+        }
+    </div>
+</section>
+
+@code {
+    [Parameter] public List<NewsRow> Items { get; set; } = new();
+    [Parameter] public List<string> Companies { get; set; } = new();
+    [Parameter] public string Selected { get; set; } = "";
+    [Parameter] public EventCallback<string> OnSelect { get; set; }
+
+    // Anything older than 30 days stays on the outer ring. The square root leaves more room for the latest days.
+    private static double Radius(int days) => 18 + 25 * Math.Sqrt(Math.Min(days, 30) / 30.0);
+}

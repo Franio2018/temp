@@ -1,0 +1,53 @@
+<section class="card wide">
+    <h2>Firmy i typy wydarzeń</h2>
+    <p class="muted">Kliknij koło, aby zobaczyć te wiadomości.</p>
+    <div class="scroll">
+        <table class="matrix">
+            <thead>
+                <tr>
+                    <td></td>
+                    @foreach (var t in Types) { <th scope="col">@t</th> }
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var c in Companies)
+                {
+                    <tr>
+                        <th scope="row">@c</th>
+                        @foreach (var t in Types)
+                        {
+                            var items = Items.Where(x => x.Company == c && x.EventType == t).ToList();
+                            <td>
+                                @if (items.Count > 0)
+                                {
+                                    double size = Math.Min(60, 26 * Math.Sqrt(items.Count));
+                                    bool dim = (Company != "" && Company != c) || (Type != "" && Type != t);
+                                    <button class="cell @(dim ? "dim" : "")" data-tip="@($"{c}, {t}: {items.Count}")"
+                                            @onclick="() => OnSelect.InvokeAsync((c, t))">
+                                        <span class="bubble" style="width: @Css.Num(size)px; height: @Css.Num(size)px">
+                                            @items.Count
+                                            @if (items.Any(x => x.IsCritical)) { <span class="alert" aria-label="krytyczne">!</span> }
+                                        </span>
+                                    </button>
+                                }
+                                else
+                                {
+                                    <i class="none"></i>
+                                }
+                            </td>
+                        }
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</section>
+
+@code {
+    [Parameter] public List<NewsRow> Items { get; set; } = new();
+    [Parameter] public List<string> Companies { get; set; } = new();
+    [Parameter] public List<string> Types { get; set; } = new();
+    [Parameter] public string Company { get; set; } = "";
+    [Parameter] public string Type { get; set; } = "";
+    [Parameter] public EventCallback<(string Company, string Type)> OnSelect { get; set; }
+}

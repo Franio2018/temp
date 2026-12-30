@@ -12,4 +12,8 @@
     <PackageReference Include="Microsoft.Data.SqlClient" Version="8.0.0" />
   </ItemGroup>
 
+  <ItemGroup>
+    <None Include="..\Scroll\LTR\firmy.json" Link="firmy.json" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
 </Project>

@@ -1,0 +1,56 @@
+<section class="card">
+    <h2>Firmy w tych samych artykułach</h2>
+    <p class="muted">Linia oznacza wspólną wzmiankę, a nie współpracę.</p>
+    <div class="network">
+        <svg viewBox="0 0 100 100" aria-hidden="true">
+            <circle class="orbit" cx="50" cy="50" r="34" />
+            @foreach (var (a, b, count) in pairs)
+            {
+                var from = Css.OnCircle(Companies.IndexOf(a), Companies.Count, 34);
+                var to = Css.OnCircle(Companies.IndexOf(b), Companies.Count, 34);
+                <path d="M @Css.Num(from.X) @Css.Num(from.Y) Q 50 50 @Css.Num(to.X) @Css.Num(to.Y)"
+                      stroke-width="@Css.Num(Math.Min(4, 0.6 * count))" />
+            }
+        </svg>
+        @for (int i = 0; i < Companies.Count; i++)
+        {
+            string name = Companies[i];
+            var (x, y) = Css.OnCircle(i, Companies.Count, 34);
+            <span class="node @(pairs.Any(p => p.A == name || p.B == name) ? "" : "alone")" style="left: @Css.Num(x)%; top: @Css.Num(y)%">
+                <i></i>@name
+            </span>
+        }
+    </div>
+    @if (pairs.Count == 0)
+    {
+        <p class="empty">Żaden artykuł nie wspomina jeszcze dwóch firm naraz.</p>
+    }
+    else
+    {
+        <ul class="pairs">
+            @foreach (var (a, b, count) in pairs) { <li>@a + @b: <strong>@count</strong></li> }
+        </ul>
+    }
+</section>
+
+@code {
+    [Parameter] public List<NewsRow> Items { get; set; } = new();
+    [Parameter] public List<string> Companies { get; set; } = new();
+
+    private List<(string A, string B, int Count)> pairs = new();
+
+    // Stock market summaries mention many companies at once, so "rutynowe" is left out
+    protected override void OnParametersSet() => pairs = Items
+        .Where(x => x.EventType != "rutynowe")
+        .GroupBy(x => x.Url)
+        .SelectMany(g =>
+        {
+            var names = g.Select(x => x.Company).Distinct().Order().ToList();
+            return names.SelectMany((a, i) => names.Skip(i + 1).Select(b => (A: a, B: b)));
+        })
+        .GroupBy(p => p)
+        .Select(g => (g.Key.A, g.Key.B, g.Count()))
+        .OrderByDescending(p => p.Item3)
+        .Take(20)
+        .ToList();
+}

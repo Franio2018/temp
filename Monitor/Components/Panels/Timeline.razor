@@ -1,0 +1,42 @@
+<section class="card">
+    <h2>Oś czasu</h2>
+    <p class="muted">Liczba wiadomości i postów dziennie (daty postów są przybliżone), ostatnie @Days dni.</p>
+    <div class="legend">
+        <span><i class="key"></i>zwykłe</span>
+        <span><i class="key critical"></i>⚠ krytyczne</span>
+    </div>
+    <div class="timeline">
+        <span class="max">@max</span>
+        @foreach (var (day, normal, critical) in columns)
+        {
+            <div class="day" tabindex="0" data-tip="@($"{day:dd.MM}: wpisy: {normal + critical}{(critical > 0 ? $", krytyczne: {critical}" : "")}")">
+                @if (critical > 0) { <i class="critical" style="height: @Css.Num(100.0 * critical / max)%"></i> }
+                @if (normal > 0) { <i style="height: @Css.Num(100.0 * normal / max)%"></i> }
+            </div>
+        }
+    </div>
+    <div class="timeline-axis">
+        <span>@columns[0].Day.ToString("dd.MM")</span>
+        <span>@columns[columns.Count / 2].Day.ToString("dd.MM")</span>
+        <span>dziś</span>
+    </div>
+</section>
+
+@code {
+    [Parameter] public List<NewsRow> Items { get; set; } = new();
+    [Parameter] public int Days { get; set; } = 30;
+
+    private List<(DateTime Day, int Normal, int Critical)> columns = new();
+    private int max = 1;
+
+    protected override void OnParametersSet()
+    {
+        columns = Enumerable.Range(0, Days)
+            .Select(i => DateTime.Today.AddDays(i - Days + 1))
+            .Select(day => (day,
+                Items.Count(x => x.NewsDate.Date == day && !x.IsCritical),
+                Items.Count(x => x.NewsDate.Date == day && x.IsCritical)))
+            .ToList();
+        max = Math.Max(1, columns.Max(c => c.Normal + c.Critical));
+    }
+}

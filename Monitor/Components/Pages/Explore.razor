@@ -1,0 +1,149 @@
+@page "/dane"
+@using Monitor.Components.Panels
+@rendermode InteractiveServer
+
+<PageTitle>Dane</PageTitle>
+
+<h1>Dane</h1>
+@if (lastKrsCheck != null)
+{
+    <p class="muted">Ostatnie sprawdzenie KRS: @lastKrsCheck.Value.ToString("dd.MM.yyyy HH:mm")</p>
+}
+
+@* These filters apply to every panel except LinkedIn *@
+<div class="filters">
+    <div class="switch">
+        @foreach (var (label, value) in new[] { ("Tydzień", 7), ("Miesiąc", 30), ("Wszystko", 0) })
+        {
+            <button @onclick="() => days = value" aria-pressed="@(days == value ? "true" : "false")">@label</button>
+        }
+    </div>
+    <select @bind="company" aria-label="Firma">
+        <option value="">Wszystkie firmy</option>
+        @foreach (var c in Companies) { <option value="@c">@c</option> }
+    </select>
+    <select @bind="type" aria-label="Typ wydarzenia">
+        <option value="">Wszystkie typy</option>
+        @foreach (var t in Types) { <option value="@t">@t</option> }
+    </select>
+    <input @bind="search" @bind:event="oninput" placeholder="Szukaj..." aria-label="Szukaj" />
+    @if (company != "" || type != "" || search != "")
+    {
+        <button class="clear" @onclick='() => company = type = search = ""'>✕ Wyczyść</button>
+    }
+</div>
+
+@{
+    var found = Found;
+    var rows = found.Where(x => (company == "" || x.Company == company) && (type == "" || x.EventType == type)).ToList();
+    var articles = rows.Where(x => !x.IsPost).ToList();
+    int recognized = articles.Count == 0 ? 0 : 100 * articles.Count(x => x.EventType != "inne") / articles.Count;
+}
+
+<div class="grid">
+    <div class="tiles">
+        <div class="card tile"><strong>@articles.Count</strong><span>wiadomości</span></div>
+        <div class="card tile"><strong>@(rows.Count - articles.Count)</strong><span>postów LinkedIn</span></div>
+        <div class="card tile"><strong>@rows.Select(x => x.Company).Distinct().Count()</strong><span>firm z wpisami</span></div>
+        <div class="card tile"><strong>@rows.Count(x => x.IsCritical)</strong><span>⚠ krytycznych</span></div>
+        <div class="card tile">
+            <div class="gauge" style="--value: @recognized%"><strong>@recognized%</strong></div>
+            <span>wiadomości z rozpoznanym typem</span>
+        </div>
+    </div>
+
+    <Radar Items="found.Where(x => type == string.Empty || x.EventType == type).ToList()" Companies="Companies" Selected="@company"
+           OnSelect="name => company = company == name ? string.Empty : name" />
+    <div class="stack">
+        <Timeline Items="rows" Days="@(days == 7 ? 7 : 30)" />
+        <Words Items="articles" Companies="Companies" OnSelect="word => search = word" />
+    </div>
+    <BubbleMatrix Items="found" Companies="Companies" Types="Types" Company="@company" Type="@type" OnSelect="SelectCell" />
+    <Network Items="found" Companies="Companies" />
+    <div class="stack">
+        <Bars Title="Źródła" Note="Skąd pochodzą wiadomości i posty." Data="Sources(rows)" />
+        <Bars Title="LinkedIn" Note="Typowa (mediana) liczba reakcji na post. Filtry tu nie działają, a liczby typu „1,2 tys.” bywają zaniżone." Data="linkedIn" />
+    </div>
+
+    <section class="card wide">
+        <h2>Wiadomości i posty (@rows.Count)</h2>
+        <div class="scroll tall">
+            <table class="news">
+                <thead>
+                    <tr>
+                        <th><button @onclick='() => sort = "date"'>Data @(sort == "date" ? "↓" : "")</button></th>
+                        <th><button @onclick='() => sort = "company"'>Firma @(sort == "company" ? "↑" : "")</button></th>
+                        <th><button @onclick='() => sort = "type"'>Typ @(sort == "type" ? "↑" : "")</button></th>
+                        <th>Tytuł</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var r in Sorted(rows))
+                    {
+                        <tr>
+                            <td>@(r.NewsDate == default ? "bez daty" : r.NewsDate.ToString("dd.MM.yyyy"))</td>
+                            <td>@r.Company</td>
+                            <td><span class="tag @(r.IsCritical ? "critical" : "")">@(r.IsCritical ? "⚠ " : "")@r.EventType</span></td>
+                            <td>
+                                @if (r.Url.StartsWith("http")) { <a href="@r.Url" target="_blank" rel="noopener">@r.Title</a> }
+                                else { @r.Title }
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </section>
+</div>
+
+@code {
+    private List<NewsRow> all = new();
+    private List<(string Name, double Value)> linkedIn = new();
+    private DateTime? lastKrsCheck;
+    private string company = "", type = "", search = "", sort = "date";
+    private int days = 30;
+
+    protected override async Task OnInitializedAsync()
+    {
+        var posts = await NewsReader.GetPostsAsync();
+        all = [.. await NewsReader.GetAllAsync(), .. posts.Select(x => x.ToNews())];
+        lastKrsCheck = await NewsReader.GetLastKrsCheckAsync();
+        linkedIn = posts
+            .GroupBy(x => x.Company)
+            .Select(g => (g.Key, Median(g.Select(x => x.Reactions))))
+            .OrderByDescending(x => x.Item2)
+            .ToList();
+    }
+
+    // Followed companies are listed even when nothing has been written about them
+    private List<string> Companies => all.Select(x => x.Company).Union(NewsReader.Companies.Select(x => x.Name)).Order().ToList();
+    private List<string> Types => all.Select(x => x.EventType).Distinct().OrderBy(t => t == "inne").ThenBy(t => t).ToList();
+
+    // Only the period and search. The radar and the matrix dim other companies instead of hiding them.
+    private List<NewsRow> Found => all.Where(x =>
+        (days == 0 || x.NewsDate >= DateTime.Now.AddDays(-days)) &&
+        $"{x.Title} {x.Text}".Contains(search, StringComparison.CurrentCultureIgnoreCase)).ToList();
+
+    private IEnumerable<NewsRow> Sorted(List<NewsRow> rows) => sort switch
+    {
+        "company" => rows.OrderBy(x => x.Company),
+        "type" => rows.OrderBy(x => x.EventType),
+        _ => rows.OrderByDescending(x => x.NewsDate)
+    };
+
+    // A second click on the same circle clears the filter
+    private void SelectCell((string Company, string Type) cell) =>
+        (company, type) = (company, type) == cell ? ("", "") : cell;
+
+    private static List<(string Name, double Value)> Sources(List<NewsRow> rows) => rows
+        .GroupBy(x => Uri.TryCreate(x.Url, UriKind.Absolute, out var uri) ? uri.Host.Replace("www.", "") : "inne")
+        .Select(g => (g.Key == "api-krs.ms.gov.pl" ? "KRS" : g.Key, (double)g.Count()))
+        .OrderByDescending(x => x.Item2)
+        .ToList();
+
+    private static double Median(IEnumerable<int> values)
+    {
+        var sorted = values.Order().ToList();
+        return (sorted[(sorted.Count - 1) / 2] + sorted[sorted.Count / 2]) / 2.0;
+    }
+}

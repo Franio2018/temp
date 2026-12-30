@@ -1,37 +1,50 @@
-﻿@page "/"
+@page "/"
 @rendermode InteractiveServer
 
 <PageTitle>Monitor</PageTitle>
 
 <h1>Najważniejsze wiadomości</h1>
 
-<button @onclick="() => LoadAsync(7)" disabled="@(days == 7)">Tydzień</button>
-<button @onclick="() => LoadAsync(30)" disabled="@(days == 30)">Miesiąc</button>
+<div class="filters">
+    <div class="switch">
+        <button @onclick="() => LoadAsync(7)" aria-pressed="@(days == 7 ? "true" : "false")">Tydzień</button>
+        <button @onclick="() => LoadAsync(30)" aria-pressed="@(days == 30 ? "true" : "false")">Miesiąc</button>
+    </div>
+</div>
 
 @if (news == null)
 {
-    <p>Ładowanie...</p>
+    <p class="empty">Ładowanie...</p>
 }
 else if (news.Count == 0)
 {
-    <p>Brak wiadomości z tego okresu.</p>
+    <p class="empty">Brak wiadomości z tego okresu.</p>
 }
 else
 {
-    <ol>
+    <ol class="top-news">
         @foreach (var item in news)
         {
-            <li style="margin: 1rem 0">
-                @if (item.Url.StartsWith("http"))
-                {
-                    <a href="@item.Url" target="_blank" rel="noopener"><strong>@item.Title</strong></a>
-                }
-                else
-                {
-                    <strong>@item.Title</strong>
-                }
-                <div>@item.Company · @item.EventType · @item.NewsDate.ToString("dd.MM.yyyy")</div>
+            <li class="card @(item.IsCritical ? "is-critical" : "")">
+                <div class="tags">
+                    @if (item.IsCritical)
+                    {
+                        <span class="tag critical">⚠ Krytyczne</span>
+                    }
+                    <span class="tag">@item.EventType</span>
+                </div>
+                <h2>
+                    @if (item.Url.StartsWith("http"))
+                    {
+                        <a href="@item.Url" target="_blank" rel="noopener">@item.Title</a>
+                    }
+                    else
+                    {
+                        @item.Title
+                    }
+                </h2>
                 <p>@item.Text</p>
+                <div class="muted"><strong>@item.Company</strong> · @item.NewsDate.ToString("dd.MM.yyyy")</div>
             </li>
         }
     </ol>

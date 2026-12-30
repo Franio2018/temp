@@ -1,0 +1,21 @@
+<section class="card">
+    <h2>@Title</h2>
+    <p class="muted">@Note</p>
+    @if (Data.Count == 0)
+    {
+        <p class="empty">Brak danych.</p>
+    }
+    <div class="bars">
+        @foreach (var (name, value) in Data)
+        {
+            <span>@name</span>
+            <div><i style="width: @Css.Num(100 * value / Math.Max(1, Data.Max(d => d.Value)))%"></i><strong>@value.ToString("0.#")</strong></div>
+        }
+    </div>
+</section>
+
+@code {
+    [Parameter] public string Title { get; set; } = "";
+    [Parameter] public string Note { get; set; } = "";
+    [Parameter] public List<(string Name, double Value)> Data { get; set; } = new();
+}
