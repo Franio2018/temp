@@ -52,16 +52,16 @@ internal static class PostParser
         return digits == "" ? 0 : int.Parse(digits);
     }
 
-    // Finds text like "1 mies. •" or "2 tyg. •"
+    // Finds text like "1 mies. •", or "wspólnie z użytkownikiem Jan Kowalski • 2 tyg. •" in shared posts
     private static void ReadAge(IElement container, Post post, DateTime savedAt)
     {
         var match = container.QuerySelectorAll("p")
-            .Select(p => Regex.Match(p.TextContent.Trim(), @"^(\d+)\s*(\p{L}+)\.?\s*•"))
+            .Select(p => Regex.Match(p.TextContent.Trim(), @"(?:^|•)\s*((\d+)\s*(\p{L}+)\.?)\s*•"))
             .FirstOrDefault(m => m.Success);
         if (match == null) return;
 
-        post.Age = match.Value.TrimEnd('•').Trim();
-        post.ApproxDate = ToDate(int.Parse(match.Groups[1].Value), match.Groups[2].Value, savedAt);
+        post.Age = match.Groups[1].Value;
+        post.ApproxDate = ToDate(int.Parse(match.Groups[2].Value), match.Groups[3].Value, savedAt);
     }
 
     private static DateTime? ToDate(int n, string unit, DateTime savedAt)

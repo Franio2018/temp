@@ -155,7 +155,7 @@ Run `dotnet test` in the main folder. The tests don't need the internet or the d
 | `NewsDatabase.cs` | Saves news and KRS snapshots |
 | `Company.cs`, `NewsItem.cs` | News data |
 | `firmy.json`, `feeds.txt` | Companies and RSS feeds |
-| **`Scroll.Tests/`** | **Tests of the LTR part** |
+| **`Scroll.Tests/`** | **Tests** |
 | **`Monitor/`** | **Web app (Blazor) that shows the news** |
 | `NewsReader.cs` | Reads news from the database |
 | `Components/Pages/Home.razor` | Top 10 |

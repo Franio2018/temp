@@ -39,7 +39,8 @@ internal static class PostDatabase
             db.Execute("""
                 UPDATE dbo.Posts
                 SET Source = @Source, Age = @Age, Reactions = @Reactions, Comments = @Comments,
-                    Reposts = @Reposts, LastSeen = SYSDATETIME()
+                    Reposts = @Reposts, LastSeen = SYSDATETIME(),
+                    ApproxDate = COALESCE(ApproxDate, @ApproxDate) -- the first estimate is the most accurate
                 WHERE Hash = @Hash;
 
                 IF @@ROWCOUNT = 0
